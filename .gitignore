@@ -1,11 +1,18 @@
 # 설정 및 캐시 (민감정보 포함 - 절대 커밋 금지)
 config.yaml
+portfolio.json
 beta_cache.json
 seen_news.json
 signals_log.csv
 bot_log.txt
 koru_monitor_log.txt
 koru_monitor_err.txt
+
+# 봇 상태 파일 (GitHub Actions 캐시로만 관리)
+market_state.json
+morning_state.json
+close_state.json
+koru_state.json
 
 # Python
 __pycache__/

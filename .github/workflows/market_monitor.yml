@@ -5,6 +5,13 @@ on:
     - cron: '*/10 * * * *'  # 10분마다 (5분은 GitHub Actions 큐 누락 잦음)
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: market-bot
+  cancel-in-progress: false
+
 jobs:
   monitor:
     runs-on: ubuntu-latest
@@ -22,7 +29,7 @@ jobs:
         run: pip install yfinance pandas numpy requests
 
       - name: 상태 복원
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: market_state.json
           key: market-state-${{ github.run_number }}
@@ -32,6 +39,7 @@ jobs:
         env:
           TG_BOT_TOKEN:     ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID:       ${{ secrets.TG_CHAT_ID }}
+          PORTFOLIO_JSON:   ${{ secrets.PORTFOLIO_JSON }}
           KORU_AVG_COST:    ${{ secrets.KORU_AVG_COST }}
           PYTHONUTF8:       "1"
           PYTHONIOENCODING: "utf-8"

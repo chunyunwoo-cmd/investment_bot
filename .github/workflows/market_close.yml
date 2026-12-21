@@ -1,0 +1,63 @@
+name: 장 마감 요약 (KR 15:40 · US 05:10 KST)
+
+on:
+  schedule:
+    - cron: '40 6 * * 1-5'   # 06:40 UTC = 15:40 KST 한국장 마감 요약
+    - cron: '10 20 * * 1-5'  # 20:10 UTC = 다음날 05:10 KST 미국장 마감 요약
+  workflow_dispatch:
+    inputs:
+      market:
+        description: 'KR / US / AUTO'
+        default: 'AUTO'
+      force:
+        description: '이미 보냈어도 다시 보내기 (1)'
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: market-close
+  cancel-in-progress: false
+
+jobs:
+  close:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          cache: 'pip'
+
+      - name: 패키지 설치
+        run: pip install yfinance pandas numpy requests
+
+      - name: 상태 복원 (중복 발송 방지)
+        uses: actions/cache/restore@v4
+        with:
+          path: close_state.json
+          key: close-state-${{ github.run_number }}
+          restore-keys: close-state-
+
+      - name: 장 마감 요약 실행
+        env:
+          MARKET:           ${{ github.event.inputs.market || (github.event.schedule == '10 20 * * 1-5' && 'US' || 'KR') }}
+          FORCE_CLOSE:      ${{ github.event.inputs.force || '0' }}
+          TG_BOT_TOKEN:     ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID:       ${{ secrets.TG_CHAT_ID }}
+          PORTFOLIO_JSON:   ${{ secrets.PORTFOLIO_JSON }}
+          KORU_AVG_COST:    ${{ secrets.KORU_AVG_COST }}
+          PYTHONUTF8:       "1"
+          PYTHONIOENCODING: "utf-8"
+        run: python market_close_gha.py
+
+      - name: 상태 저장
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: close_state.json
+          key: close-state-${{ github.run_number }}
