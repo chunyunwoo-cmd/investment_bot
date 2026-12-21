@@ -11,8 +11,25 @@ import yfinance as yf
 import pandas as pd
 import numpy as np
 
-# ── 설정 (환경변수 우선, 없으면 기본값) ──────────────────────
-AVG_COST    = float(os.environ.get("KORU_AVG_COST", "773.96").strip('﻿').strip())
+# ── 설정 (환경변수 우선, 없으면 PORTFOLIO_JSON의 KORU 평단 사용) ──
+def _load_avg_cost() -> float:
+    raw = os.environ.get("KORU_AVG_COST", "").strip().strip("\ufeff")
+    if raw:
+        try:
+            return float(raw)
+        except ValueError:
+            pass
+    try:
+        from botlib.portfolio import load_portfolio
+        pos = load_portfolio().get("KORU")
+        if pos:
+            return float(pos.avg_cost)
+    except Exception:
+        pass
+    return 0.0
+
+
+AVG_COST    = _load_avg_cost()   # 미설정(0)이면 main에서 종료
 ADD_BUY_LV  = AVG_COST * 0.93
 STOP_LOSS   = AVG_COST * 0.88
 PROFIT_1    = AVG_COST * 1.10
@@ -240,6 +257,10 @@ def get_tech_score(ticker: str) -> dict:
 def main():
     now_kst = datetime.now(timezone.utc).strftime("%H:%M UTC")
     print(f"[{now_kst}] KORU 체크 시작", flush=True)
+
+    if AVG_COST <= 0:
+        print("KORU 평단가 미설정 — KORU_AVG_COST 또는 PORTFOLIO_JSON을 설정하세요", flush=True)
+        sys.exit(0)
 
     state = load_state()
     last_alerts = set(state.get("last_alerts", []))

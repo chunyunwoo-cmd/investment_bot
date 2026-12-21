@@ -1,0 +1,25 @@
+{
+  "_comment": "포트폴리오 설정 예시입니다. 실제 보유 수량·평단가는 GitHub Secrets의 PORTFOLIO_JSON에만 넣으세요. (public 저장소에 올리지 말 것)",
+  "positions": [
+    {
+      "ticker": "005930.KS",
+      "name": "삼성전자",
+      "qty": 10,
+      "avg_cost": 70000,
+      "target_price": 90000,
+      "stop_price": 60000
+    },
+    {
+      "ticker": "SOXL",
+      "name": "SOXL(반도체3X)",
+      "qty": 5,
+      "avg_cost": 30.0,
+      "target_pct": 20,
+      "stop_pct": -12
+    }
+  ],
+  "surge_pct": {
+    "KR": 3.0,
+    "US": 5.0
+  }
+}

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """
 KORU 독립 모니터 — Claude 토큰 제로, 10분마다 실행
-평균단가 773.96 기준 매수/매도 신호 발생 시 텔레그램 알림
+평균단가는 환경변수 KORU_AVG_COST(또는 config.yaml의 portfolio.avg_cost)에서 읽는다.
 """
 import sys, os, time, yaml, schedule
 from datetime import datetime
@@ -10,7 +10,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from agents.data_agent import get_foreign_data, add_indicators, score_stock, get_signals, get_current_price
 from agents.notify_agent import send_telegram
 
-AVG_COST    = 773.96
+AVG_COST    = float(os.environ.get("KORU_AVG_COST", "").strip() or 0)
+if AVG_COST <= 0:
+    print("KORU 평단가가 설정되지 않았습니다. 환경변수 KORU_AVG_COST를 설정하세요.", flush=True)
+    sys.exit(0)
 ADD_BUY_LV  = AVG_COST * 0.93   # 평단 -7%: 추가매수 고려
 STOP_LOSS   = AVG_COST * 0.88   # 평단 -12%: 강제 손절
 PROFIT_1    = AVG_COST * 1.10   # 평단 +10%: 1차 익절
