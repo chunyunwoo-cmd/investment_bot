@@ -5,6 +5,17 @@ on:
     - cron: '50 22 * * *'   # 22:50 UTC = 07:50 KST (주 트리거)
     - cron: '0 23 * * *'    # 23:00 UTC = 08:00 KST (백업: 07:50 밀릴 경우 대비)
   workflow_dispatch:
+    inputs:
+      force:
+        description: '이미 오늘 보냈어도 다시 보내기 (1)'
+        default: '0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: morning-brief
+  cancel-in-progress: false
 
 jobs:
   brief:
@@ -22,11 +33,27 @@ jobs:
       - name: 패키지 설치
         run: pip install yfinance pandas numpy requests
 
+      - name: 상태 복원 (중복 발송 방지)
+        uses: actions/cache/restore@v4
+        with:
+          path: morning_state.json
+          key: morning-state-${{ github.run_number }}
+          restore-keys: morning-state-
+
       - name: 아침 브리핑 실행
         env:
           TG_BOT_TOKEN:     ${{ secrets.TG_BOT_TOKEN }}
           TG_CHAT_ID:       ${{ secrets.TG_CHAT_ID }}
+          PORTFOLIO_JSON:   ${{ secrets.PORTFOLIO_JSON }}
           KORU_AVG_COST:    ${{ secrets.KORU_AVG_COST }}
+          FORCE_BRIEF:      ${{ github.event.inputs.force || '0' }}
           PYTHONUTF8:       "1"
           PYTHONIOENCODING: "utf-8"
         run: python morning_brief_gha.py
+
+      - name: 상태 저장
+        uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: morning_state.json
+          key: morning-state-${{ github.run_number }}
